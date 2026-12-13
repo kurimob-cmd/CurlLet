@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CurlLet — ブックマークレット版curlクライアント</title>
+<meta name="description" content="A bookmarklet curl client that runs inside the page you are viewing. Send requests with method, headers and body, paste a curl command to import it, copy any request back as curl. Same-origin requests keep your cookies; no install, no proxy.">
+<meta property="og:title" content="CurlLet — curl, but it lives in your bookmark bar">
+<meta property="og:description" content="Bookmarklet curl client: run it on any page and send requests from inside that page, cookies included. Paste curl commands in, copy curl commands out. No install, no proxy.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kurimob-cmd.github.io/CurlLet/">
+<meta name="twitter:card" content="summary">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--ink:#e6edf3;--muted:#a8b8c8;--amber:#f0b429;--amber-ink:#241a00;--green:#7ee787;--cyan:#79c0ff;--red:#ff7b72;--line:#30363d}
+body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#1a2436 0%,var(--bg) 60%);color:var(--ink);
+ font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;min-height:100dvh;line-height:1.65}
+.wrap{width:min(94vw,860px);margin:0 auto;padding:14px 0 40px}
+header{text-align:center;padding:18px 0 6px}
+.logo{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(30px,8vw,46px);font-weight:800;letter-spacing:1px}
+.logo .a{color:var(--green)} .logo .g{color:var(--cyan)}
+.tag{font-size:clamp(15px,4vw,19px);font-weight:700;margin-top:4px}
+.sub{color:var(--muted);font-size:14px;max-width:660px;margin:8px auto 0}
+.toprow{display:flex;gap:8px;justify-content:center;margin:14px 0;flex-wrap:wrap}
+.seg{display:flex;background:#00000066;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);font-weight:800;font-size:14px;padding:8px 18px;border-radius:999px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--amber);color:var(--amber-ink)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+.card h2{margin:0 0 10px;font-size:19px}
+.card h2 .n{color:var(--amber);font-family:ui-monospace,monospace}
+.install{text-align:center;background:linear-gradient(180deg,var(--panel2),var(--panel));border-color:#8a6d1f}
+.dragbtn{display:inline-flex;align-items:center;gap:10px;background:var(--amber);color:var(--amber-ink);font-weight:900;
+ font-size:19px;text-decoration:none;padding:14px 30px;border-radius:14px;min-height:56px;cursor:grab;
+ box-shadow:0 4px 0 #8a6d1f,0 10px 24px #0009}
+.dragbtn:active{cursor:grabbing}
+.hint{color:var(--muted);font-size:13.5px;margin-top:10px}
+.copyrow{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:12px;min-height:44px;
+ padding:10px 18px;font-size:14.5px;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--cyan)}
+.btn.primary{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+ol.steps{margin:6px 0;padding-left:1.4em}
+ol.steps li{margin:7px 0}
+ol.steps b{color:var(--green)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{background:#00000066;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.92em;color:var(--green)}
+pre.sample{background:#0a0e14;border:1px solid var(--line);border-radius:10px;padding:12px;font-family:ui-monospace,monospace;
+ font-size:13px;white-space:pre-wrap;word-break:break-all;color:var(--green);margin:10px 0}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700;font-size:14.5px;margin:10px 0}
+.flow span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 13px;min-height:36px;display:inline-flex;align-items:center}
+.flow i{color:var(--amber);font-style:normal}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.feat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.feat h3{margin:0 0 5px;font-size:15.5px;color:var(--cyan)}
+.feat p{margin:0;font-size:14px;color:var(--muted)}
+ul.plain{margin:6px 0;padding-left:1.3em;color:var(--muted);font-size:14.5px}
+ul.plain li{margin:5px 0}
+.launchwarn{background:var(--amber);color:var(--amber-ink);border-radius:12px;padding:12px 14px;margin:14px 0 4px;
+ font-weight:800;font-size:15px;text-align:left;line-height:1.55}
+.warn{border-color:#8a4b1f;background:#241a10}
+.warn h2{color:var(--amber)}
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px;line-height:1.9}
+footer a{color:var(--cyan)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head>
+<body>
+<div class="wrap">
+<header>
+ <div class="logo"><span class="a">Curl</span><span class="g">Let</span></div>
+ <div class="tag" data-ja="curlが、ブックマークバーに住んでいる。" data-en="curl, but it lives in your bookmark bar.">curlが、ブックマークバーに住んでいる。</div>
+ <p class="sub" data-ja="今開いているページの中で動くcurl風クライアント。メソッド・ヘッダ・ボディを入れて送信、curlコマンドの貼り付け取り込み、逆にcurlコマンドとしてコピーもできます。同一オリジン宛てはログイン中のCookie付きでそのまま送れます。インストール不要、プロキシ不要。"
+    data-en="A curl-style client that runs inside the page you are viewing. Set method, headers and body, import a pasted curl command, or copy your request back out as curl. Same-origin requests carry your logged-in cookies. No install, no proxy."></p>
+ <div class="toprow">
+  <div class="seg" role="group" aria-label="Language">
+   <button type="button" id="langJa" aria-pressed="true">日本語</button>
+   <button type="button" id="langEn" aria-pressed="false">English</button>
+  </div>
+ </div>
+</header>
+
+<section class="card install" aria-labelledby="installH">
+ <h2 id="installH"><span class="n">1.</span> <span data-ja="ブックマークレットを登録する" data-en="Install the bookmarklet">ブックマークレットを登録する</span></h2>
+ <p class="hint" data-ja="PCは下のボタンをブックマークバーへドラッグ。スマホは短いローダー版をコピーして手動登録がおすすめです。"
+    data-en="On desktop, drag the button to your bookmarks bar. On mobile, copy the short loader and register it manually."></p>
+ <p><a id="bmLink" class="dragbtn" href="#" draggable="true">➰ CurlLet</a></p>
+ <div class="copyrow">
+  <button type="button" class="btn primary" id="copyLoaderBtn" data-ja="スマホ用コードをコピー（短いローダー版・推奨）" data-en="Copy mobile code (short loader, recommended)">スマホ用コードをコピー（短いローダー版・推奨）</button>
+  <button type="button" class="btn" id="copyBtn" data-ja="フル版コードをコピー（PC・手動登録用）" data-en="Copy full code (desktop / manual)">フル版コードをコピー（PC・手動登録用）</button>
+ </div>
+ <p class="hint" id="copyMsg" aria-live="polite"></p>
+ <p class="hint" data-ja="スマホは短いローダー版（約1,250文字）を使ってください。このサイトから本体（payload.js）を読み込みます。フル版は約4万文字あり、スマホのブックマーク編集画面に貼ると途中で切れることがあります。"
+    data-en="On mobile use the short loader (~1,250 characters); it fetches the payload from this site. The full version is ~40,000 characters and can get truncated in a mobile bookmark editor."></p>
+ <p class="launchwarn" role="note" data-ja="⚠ Android Chrome ではブックマーク一覧からタップしても起動しません。対象ページでアドレスバーに curllet と入力し、☆付きのブックマーク候補をタップしてください。"
+    data-en="⚠ On Android Chrome, tapping it in the bookmarks list does NOT run it. On the target page, type curllet in the address bar and tap the bookmark suggestion with the star.">⚠ Android Chrome ではブックマーク一覧からタップしても起動しません。対象ページでアドレスバーに curllet と入力し、☆付きのブックマーク候補をタップしてください。</p>
+ <ol class="steps" style="text-align:left">
+  <li data-ja="スマホ: 適当なページをブックマークし、編集画面で名前を curllet に、URL欄をコピーしたコードに貼り替えて保存します（先頭が javascript: で始まっているか確認）"
+      data-en="Mobile: bookmark any page, then edit it — name it curllet and replace the URL with the copied code (check it starts with javascript:)"></li>
+  <li data-ja="Android Chrome: 対象ページでアドレスバーをタップし curllet と入力、☆付きのブックマーク候補をタップすると起動します。ブックマーク一覧から開いても動きません"
+      data-en="Android Chrome: on the target page, tap the address bar, type curllet, and tap the bookmark suggestion (with the star). Opening it from the bookmarks list does not run it"></li>
+  <li data-ja="iPhone Safari: 対象ページでブックマーク一覧から curllet をタップすると起動します"
+      data-en="iPhone Safari: open the bookmarks list on the target page and tap curllet"></li>
+  <li data-ja="PC: ブックマークバーの CurlLet をクリック。タップ直後に「CurlLet loading...」が出ればブックマークレット自体は実行されています。出ない場合は javascript: の先頭、☆候補のタップ、新規タブページでないかを確認してください"
+      data-en="Desktop: click CurlLet in the bookmarks bar. If “CurlLet loading...” appears, the bookmarklet itself ran. If not, check the javascript: prefix, that you tapped the starred suggestion, and that you are not on a new-tab page"></li>
+ </ol>
+ <p class="hint" data-ja="ローダー版は外部スクリプトを読み込むため、CSP（script-src）の厳しいサイトではブロックされることがあります。その場合はPCでフル版（ドラッグ登録）を使ってください。読み込みに失敗したら理由をalertで知らせます。"
+    data-en="The loader fetches an external script, so sites with a strict CSP may block it — use the full version (drag install) there. Load failures are reported with an alert, never silently."></p>
+</section>
+
+<section class="card" aria-labelledby="demoH">
+ <h2 id="demoH"><span class="n">2.</span> <span data-ja="このページで試す" data-en="Try it on this page">このページで試す</span></h2>
+ <p data-ja="登録しなくても、このページ上でパネルを開いて試せます。URLはこのページ自身が初期値なので、そのまま「送信」で200が返ります。curlコマンドの貼り付け取り込みも試せます。"
+    data-en="No install needed to try: open the panel right here. The URL defaults to this page, so hitting Send returns 200. Pasting a curl command works too."></p>
+ <pre class="sample">curl 'https://kurimob-cmd.github.io/CurlLet/payload.js' -H 'Accept: text/plain'</pre>
+ <div class="copyrow" style="justify-content:flex-start">
+  <button type="button" class="btn primary" id="demoBtn" data-ja="このページでCurlLetを開く" data-en="Open CurlLet on this page">このページでCurlLetを開く</button>
+ </div>
+</section>
+
+<section class="card" aria-labelledby="howH">
+ <h2 id="howH"><span class="n">3.</span> <span data-ja="なぜページの中で動かすのか" data-en="Why run inside the page">なぜページの中で動かすのか</span></h2>
+ <div class="flow">
+  <span data-ja="対象ページで起動" data-en="Run on the target page">対象ページで起動</span><i>→</i>
+  <span data-ja="そのページのオリジンで送信" data-en="Send as that page's origin">そのページのオリジンで送信</span><i>→</i>
+  <span data-ja="Cookie付き・CORSの壁なし" data-en="Cookies included, no CORS wall">Cookie付き・CORSの壁なし</span>
+ </div>
+ <p data-ja="ブラウザの外にあるツールから任意のサイトへリクエストを送ると、CORSの壁でレスポンスが読めません。ブックマークレットは対象ページの中で動くので、そのサイト自身のオリジンから送れます。ログイン中のセッションのままAPIを叩けるのが一番の使いどころです。"
+    data-en="Tools outside the browser hit the CORS wall when calling arbitrary sites. A bookmarklet runs inside the target page, so requests go out as that site's own origin — you can call its API with your logged-in session intact."></p>
+ <div class="grid">
+  <div class="feat"><h3 data-ja="curlコマンド取り込み" data-en="Import curl commands">curlコマンド取り込み</h3>
+   <p data-ja="DevToolsの「Copy as cURL」やドキュメントの例を貼るだけ。-X / -H / --data / -u などを分解してフォームに反映します。"
+      data-en="Paste DevTools' “Copy as cURL” or an example from docs. -X / -H / --data / -u and friends are parsed into the form."></p></div>
+  <div class="feat"><h3 data-ja="curlコマンド生成" data-en="Export as curl">curlコマンド生成</h3>
+   <p data-ja="組み立てたリクエストをcurlコマンドとしてコピー。ターミナルや共有用にそのまま使えます。"
+      data-en="Copy the request you built as a curl command, ready for a terminal or for sharing."></p></div>
+  <div class="feat"><h3 data-ja="履歴" data-en="History">履歴</h3>
+   <p data-ja="送信履歴はそのサイト（オリジン）ごとに20件まで保存。タップでフォームに復元します。"
+      data-en="The last 20 requests are kept per site (origin). Tap one to restore it into the form."></p></div>
+  <div class="feat"><h3 data-ja="レスポンス表示" data-en="Response view">レスポンス表示</h3>
+   <p data-ja="ステータス・所要時間・サイズ・ヘッダ・本文を表示。JSONは整形して表示します。"
+      data-en="Status, timing, size, headers and body. JSON is pretty-printed."></p></div>
+ </div>
+</section>
+
+<section class="card warn" aria-labelledby="limitH">
+ <h2 id="limitH" data-ja="制限（curlとの違い）" data-en="Limits (how it differs from curl)">制限（curlとの違い）</h2>
+ <ul class="plain">
+  <li data-ja="同一オリジン宛ては自由に送れます（Cookie付き）。別オリジン宛ては相手サイトのCORS設定次第で、許可がなければブラウザがブロックします。"
+      data-en="Same-origin requests are sent freely with cookies. Cross-origin requests depend on the target site's CORS settings; without permission the browser blocks them."></li>
+  <li data-ja="Cookie / Host / Origin / Referer / User-Agent など、ブラウザが禁止するヘッダは送れません（パネルで警告表示します）。Cookieはブラウザが自動で付けます。"
+      data-en="Forbidden headers such as Cookie / Host / Origin / Referer / User-Agent cannot be set (the panel warns you). Cookies are attached by the browser automatically."></li>
+  <li data-ja="httpsのページからhttp宛てはMixed Contentとしてブロックされます。"
+      data-en="http targets from an https page are blocked as mixed content."></li>
+  <li data-ja="スマホ用ローダー版は payload.js を外部から読み込むため、CSP（script-src）の厳しいサイトでは起動できないことがあります。その場合はPCでフル版を使ってください。"
+      data-en="The mobile loader fetches payload.js externally, so strict-CSP (script-src) sites may block it. Use the full version on desktop there."></li>
+  <li data-ja="ファイルアップロード（multipart）やバイナリボディには対応していません。本文表示は先頭200KBまでです。"
+      data-en="No file uploads (multipart) or binary bodies. Response display is capped at the first 200KB."></li>
+  <li data-ja="ページ遷移するとパネルは消えます。履歴はそのサイトのlocalStorageに残ります（Safariでは長期間開かないと消えることがあります）。"
+      data-en="Navigating away closes the panel. History stays in that site's localStorage (Safari may clear it after long inactivity)."></li>
+ </ul>
+</section>
+
+<section class="card warn" aria-labelledby="safeH">
+ <h2 id="safeH" data-ja="安全について" data-en="Safety">安全について</h2>
+ <p data-ja="自分のサイトや、許可のあるテストのための道具です。他人のサイトへのリクエスト送信は、そのサイトの規約や法律に触れる場合があります。スマホ用ローダー版は本体取得のために kurimob-cmd.github.io へ接続しますが、あなたのリクエスト内容をどこかへ送ることはありません。処理はすべてブラウザの中で完結します。"
+    data-en="This is a tool for your own sites and authorized testing. Sending requests to someone else's site may violate their terms or the law. The mobile loader connects to kurimob-cmd.github.io to fetch its payload, but never sends your request data anywhere — processing stays inside your browser."></p>
+</section>
+
+<footer>
+ CurlLet — <span data-ja="ブラウザだけ・登録不要・無料" data-en="Browser-only, no sign-up, free">ブラウザだけ・登録不要・無料</span><br>
+ <a href="https://kurimob-cmd.github.io/Interceptlet/">Interceptlet</a> ・
+ <a href="https://github.com/kurimob-cmd">github.com/kurimob-cmd</a>
+</footer>
+</div>
+<script>
+function curlletMain() {
+  'use strict';
+  if (window.__curllet) { window.__curllet.show(); return; }
+  var JA = (navigator.language || '').toLowerCase().indexOf('ja') === 0;
+  var L = JA ? {
+    title: 'CurlLet', send: '送信', sending: '送信中…',
+    method: 'メソッド', url: 'URL', headers: 'ヘッダ（1行に Name: value）', body: 'ボディ',
+    cred: '認証情報（credentials）', credSame: 'same-origin（同一オリジンのみCookie送信）',
+    credInclude: 'include（常にCookie送信）', credOmit: 'omit（Cookieを送らない）',
+    curlPaste: 'curlコマンドを貼り付けて取り込む', curlPh: "curl 'https://example.com/api' -H 'Content-Type: application/json' --data '{\"a\":1}'",
+    parse: '取り込む', genCurl: 'curlコマンドをコピー', copyRes: 'レスポンスをコピー',
+    copied: 'コピーしました', parseOk: 'curlコマンドを取り込みました', parseNg: 'curlコマンドとして読み取れませんでした',
+    result: '結果', resHeaders: 'レスポンスヘッダ', resBody: 'レスポンス本文',
+    history: '履歴', historyEmpty: 'まだ履歴がありません', clearHistory: '履歴を消す',
+    close: '終了', collapse: '最小化', expand: '開く',
+    originNoteSame: '同一オリジン宛て: Cookie付きで自由に送れます。',
+    originNoteCross: '別オリジン宛て: 相手サイトのCORS設定次第です。許可がなければブラウザがブロックします。',
+    forbiddenNote: 'ブラウザが送らせてくれないヘッダが含まれています（自動で除外されます）: ',
+    corsError: '送信できませんでした。別オリジン宛ての場合は、相手サイトのCORS設定でブロックされた可能性が高いです（curlと違い、ブラウザは相手の許可なしにレスポンスを読めません）。',
+    netError: '送信できませんでした。URL・接続・Mixed Content（httpsページからhttp宛て）を確認してください。',
+    truncated: '…（表示は先頭200KBまで。コピーも表示分のみです）',
+    noBody: '（本文なし）', ms: 'ms', bytes: 'bytes',
+    jsonBtn: 'Content-Type: application/json を入れる',
+    ignoredOpts: '取り込み時に無視したオプション: '
+  } : {
+    title: 'CurlLet', send: 'Send', sending: 'Sending…',
+    method: 'Method', url: 'URL', headers: 'Headers (one "Name: value" per line)', body: 'Body',
+    cred: 'Credentials', credSame: 'same-origin (cookies only to same origin)',
+    credInclude: 'include (always send cookies)', credOmit: 'omit (never send cookies)',
+    curlPaste: 'Paste a curl command to import', curlPh: "curl 'https://example.com/api' -H 'Content-Type: application/json' --data '{\"a\":1}'",
+    parse: 'Import', genCurl: 'Copy as curl command', copyRes: 'Copy response',
+    copied: 'Copied', parseOk: 'Imported the curl command', parseNg: 'Could not parse that as a curl command',
+    result: 'Result', resHeaders: 'Response headers', resBody: 'Response body',
+    history: 'History', historyEmpty: 'No history yet', clearHistory: 'Clear history',
+    close: 'Close', collapse: 'Minimize', expand: 'Open',
+    originNoteSame: 'Same-origin: sent freely, cookies included.',
+    originNoteCross: 'Cross-origin: depends on the target site\'s CORS settings. Without permission the browser blocks it.',
+    forbiddenNote: 'Contains headers the browser refuses to send (they will be dropped): ',
+    corsError: 'Request failed. For cross-origin targets this is usually the target site\'s CORS policy blocking it (unlike curl, the browser cannot read the response without permission).',
+    netError: 'Request failed. Check the URL, connection, and mixed content (http target from an https page).',
+    truncated: '… (showing first 200KB; copy covers the shown part only)',
+    noBody: '(no body)', ms: 'ms', bytes: 'bytes',
+    jsonBtn: 'Insert Content-Type: application/json',
+    ignoredOpts: 'Options ignored on import: '
+  };
+  var FORBIDDEN = ['accept-charset','accept-encoding','access-control-request-headers','access-control-request-method','connection','content-length','cookie','cookie2','date','dnt','expect','host','keep-alive','origin','referer','te','trailer','transfer-encoding','upgrade','via','user-agent'];
+  var HIST_KEY = 'curllet.history.v1';
+  var state = { collapsed: false, sending: false, lastResponseText: '' };
+
+  function loadHistory() {
+    try { var h = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(h) ? h : []; }
+    catch (e) { return []; }
+  }
+  function saveHistory(h) { try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 20))); } catch (e) {} }
+
+  // ---------- curl parsing ----------
+  function tokenize(s) {
+    var out = [], i = 0, cur = '', has = false;
+    s = s.replace(/\\\r?\n/g, ' ');
+    while (i < s.length) {
+      var c = s[i];
+      if (c === "'" ) {
+        has = true; i++;
+        while (i < s.length && s[i] !== "'") { cur += s[i]; i++; }
+        i++;
+      } else if (c === '"') {
+        has = true; i++;
+        while (i < s.length && s[i] !== '"') {
+          if (s[i] === '\\' && i + 1 < s.length && '"\\$`'.indexOf(s[i + 1]) >= 0) { cur += s[i + 1]; i += 2; }
+          else { cur += s[i]; i++; }
+        }
+        i++;
+      } else if (c === '\\' && i + 1 < s.length) {
+        has = true; cur += s[i + 1]; i += 2;
+      } else if (/\s/.test(c)) {
+        if (has) { out.push(cur); cur = ''; has = false; }
+        i++;
+      } else { has = true; cur += c; i++; }
+    }
+    if (has) out.push(cur);
+    return out;
+  }
+  function parseCurl(text) {
+    var toks = tokenize(text.trim());
+    if (!toks.length) return null;
+    if (toks[0] === 'curl') toks.shift();
+    var r = { method: '', url: '', headers: [], body: '', ignored: [] };
+    var dataParts = [];
+    function needVal(i) { return i + 1 < toks.length ? toks[i + 1] : ''; }
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i];
+      if (t === '-X' || t === '--request') { r.method = needVal(i).toUpperCase(); i++; }
+      else if (t.indexOf('--request=') === 0) r.method = t.slice(10).toUpperCase();
+      else if (t === '-H' || t === '--header') { r.headers.push(needVal(i)); i++; }
+      else if (t.indexOf('--header=') === 0) r.headers.push(t.slice(9));
+      else if (t === '-d' || t === '--data' || t === '--data-raw' || t === '--data-binary' || t === '--data-ascii') { dataParts.push(needVal(i)); i++; }
+      else if (t.indexOf('--data=') === 0) dataParts.push(t.slice(7));
+      else if (t.indexOf('--data-raw=') === 0) dataParts.push(t.slice(11));
+      else if (t === '--data-urlencode') { dataParts.push(needVal(i)); i++; }
+      else if (t === '-u' || t === '--user') {
+        var cred = needVal(i); i++;
+        try { r.headers.push('Authorization: Basic ' + btoa(cred)); } catch (e) { r.ignored.push('-u'); }
+      }
+      else if (t === '-A' || t === '--user-agent') { r.headers.push('User-Agent: ' + needVal(i)); i++; }
+      else if (t === '-e' || t === '--referer') { r.headers.push('Referer: ' + needVal(i)); i++; }
+      else if (t === '-b' || t === '--cookie') { r.headers.push('Cookie: ' + needVal(i)); i++; }
+      else if (t === '--url') { r.url = needVal(i); i++; }
+      else if (t === '-G' || t === '--get') { if (!r.method) r.method = 'GET'; }
+      else if (t === '-I' || t === '--head') { r.method = 'HEAD'; }
+      else if (/^-[a-zA-Z]+$/.test(t) && t.length > 2 && !/^[^-]/.test(t)) {
+        // bundled short flags like -sS, -k, -i, -v: ignore, unless it contains d/H/X/u
+        if (/[dHXu]/.test(t)) r.ignored.push(t);
+      }
+      else if (t.charAt(0) === '-') {
+        // known value-taking options we skip with their value
+        if (['-o','--output','-w','--write-out','--connect-timeout','-m','--max-time','--retry','-x','--proxy','--cacert','-E','--cert','--key','-F','--form','--form-string','-T','--upload-file','--resolve','--interface','-a','--append'].indexOf(t) >= 0) {
+          r.ignored.push(t); i++;
+        } else if (t.indexOf('=') > 0) { r.ignored.push(t.split('=')[0]); }
+        else if (['-s','-S','-v','-i','-k','--insecure','--compressed','-L','--location','-f','--fail','--http1.1','--http2','-g','--globoff','--no-buffer','-N','-#','--progress-bar','--silent','--show-error','--verbose','--include'].indexOf(t) < 0) {
+          r.ignored.push(t);
+        }
+      }
+      else if (!r.url) r.url = t;
+    }
+    if (dataParts.length) {
+      r.body = dataParts.join('&');
+      if (!r.method) r.method = 'POST';
+      var hasCt = r.headers.some(function (h) { return /^content-type\s*:/i.test(h); });
+      if (!hasCt) r.headers.push('Content-Type: application/x-www-form-urlencoded');
+    }
+    if (!r.method) r.method = 'GET';
+    if (!r.url) return null;
+    return r;
+  }
+  function shellQuote(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+  function buildCurl(method, url, headerLines, body) {
+    var parts = ['curl ' + shellQuote(url)];
+    if (method && method !== 'GET') parts.push('-X ' + method);
+    headerLines.forEach(function (h) { if (h.trim()) parts.push('-H ' + shellQuote(h.trim())); });
+    if (body) parts.push('--data ' + shellQuote(body));
+    return parts.join(' \\\n  ');
+  }
+
+  // ---------- panel ----------
+  var host = document.createElement('div');
+  host.id = 'curllet-host';
+  host.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:2147483647;width:min(560px,calc(100vw - 16px))';
+  var shadow = host.attachShadow({ mode: 'open' });
+  var css = [
+    ':host{all:initial}',
+    '*{box-sizing:border-box;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}',
+    '.panel{background:#0d1117;color:#e6edf3;border:1px solid #8a6d1f;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden}',
+    '.head{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#161b22;border-bottom:1px solid #30363d}',
+    '.title{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:17px;color:#f0b429;flex:1}',
+    '.origin{font-size:12px;color:#a8b8c8;word-break:break-all;padding:6px 12px 0}',
+    '.body{padding:10px 12px 12px;max-height:min(78dvh,720px);overflow:auto}',
+    'label{display:block;font-size:13px;font-weight:700;color:#a8b8c8;margin:10px 0 4px}',
+    'input[type=text],select,textarea{width:100%;background:#0a0e14;color:#e6edf3;border:1px solid #30363d;border-radius:10px;padding:10px 11px;font-size:16px}',
+    'textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;min-height:58px;resize:vertical}',
+    '.row{display:flex;gap:8px}.row .m{flex:0 0 128px}.row .u{flex:1;min-width:0}',
+    'button{border:1px solid #30363d;background:#1c2330;color:#e6edf3;border-radius:10px;min-height:44px;padding:9px 14px;font-size:14.5px;font-weight:700;cursor:pointer}',
+    'button:hover{border-color:#79c0ff}',
+    'button.primary{background:#f0b429;color:#241a00;border-color:#f0b429;font-size:16px;width:100%;margin-top:12px}',
+    'button.primary:disabled{opacity:.55;cursor:wait}',
+    'button.small{min-height:44px;padding:7px 11px;font-size:13.5px}',
+    'button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #79c0ff;outline-offset:2px}',
+    '.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}',
+    '.note{font-size:13px;color:#a8b8c8;margin-top:6px;line-height:1.55}',
+    '.note.warn{color:#f0b429}',
+    '.msg{font-size:13.5px;margin-top:8px;color:#7ee787;min-height:1.2em}',
+    '.msg.err{color:#ff7b72}',
+    '.status{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;font-weight:800;margin-top:12px}',
+    '.status.ok{color:#7ee787}.status.ng{color:#ff7b72}',
+    'pre{background:#0a0e14;border:1px solid #30363d;border-radius:10px;padding:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto;margin:4px 0 0}',
+    '.hist{margin-top:6px;display:flex;flex-direction:column;gap:6px}',
+    '.hist button{text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:600;word-break:break-all}',
+    '.hist .st{color:#7ee787}.hist .st.ng{color:#ff7b72}',
+    '@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}'
+  ].join('\n');
+  shadow.innerHTML = '<style>' + css + '</style>' +
+    '<div class="panel" role="dialog" aria-label="CurlLet">' +
+    '<div class="head"><span class="title">CurlLet</span>' +
+    '<button type="button" class="small" id="collapseBtn" aria-label="' + L.collapse + '">' + L.collapse + '</button>' +
+    '<button type="button" class="small" id="closeBtn" aria-label="' + L.close + '">' + L.close + '</button></div>' +
+    '<div class="origin" id="originLine"></div>' +
+    '<div class="body" id="panelBody">' +
+      '<label for="curlIn">' + L.curlPaste + '</label>' +
+      '<textarea id="curlIn" placeholder="' + L.curlPh.replace(/"/g, '&quot;') + '" spellcheck="false"></textarea>' +
+      '<div class="btnrow"><button type="button" class="small" id="parseBtn">' + L.parse + '</button></div>' +
+      '<div class="row"><div class="m"><label for="methodIn">' + L.method + '</label>' +
+      '<input type="text" id="methodIn" list="methods" value="GET" autocomplete="off" spellcheck="false">' +
+      '<datalist id="methods"><option value="GET"></option><option value="POST"></option><option value="PUT"></option><option value="PATCH"></option><option value="DELETE"></option><option value="HEAD"></option><option value="OPTIONS"></option></datalist></div>' +
+      '<div class="u"><label for="urlIn">' + L.url + '</label>' +
+      '<input type="text" id="urlIn" autocomplete="off" spellcheck="false"></div></div>' +
+      '<div class="note" id="originNote" aria-live="polite"></div>' +
+      '<label for="headersIn">' + L.headers + '</label>' +
+      '<textarea id="headersIn" placeholder="Content-Type: application/json" spellcheck="false"></textarea>' +
+      '<div class="btnrow"><button type="button" class="small" id="jsonBtn">' + L.jsonBtn + '</button></div>' +
+      '<div class="note warn" id="forbiddenNote" hidden></div>' +
+      '<label for="bodyIn">' + L.body + '</label>' +
+      '<textarea id="bodyIn" spellcheck="false"></textarea>' +
+      '<label for="credIn">' + L.cred + '</label>' +
+      '<select id="credIn"><option value="same-origin">' + L.credSame + '</option>' +
+      '<option value="include">' + L.credInclude + '</option>' +
+      '<option value="omit">' + L.credOmit + '</option></select>' +
+      '<button type="button" class="primary" id="sendBtn">' + L.send + '</button>' +
+      '<div class="btnrow"><button type="button" class="small" id="genBtn">' + L.genCurl + '</button>' +
+      '<button type="button" class="small" id="copyResBtn">' + L.copyRes + '</button></div>' +
+      '<div class="msg" id="msg" aria-live="polite"></div>' +
+      '<div id="resultArea" hidden>' +
+        '<div class="status" id="statusLine" aria-live="polite"></div>' +
+        '<label>' + L.resHeaders + '</label><pre id="resHeaders"></pre>' +
+        '<label>' + L.resBody + '</label><pre id="resBody"></pre>' +
+      '</div>' +
+      '<label>' + L.history + '</label>' +
+      '<div class="hist" id="histList"></div>' +
+      '<div class="btnrow"><button type="button" class="small" id="clearHistBtn">' + L.clearHistory + '</button></div>' +
+    '</div></div>';
+  (document.body || document.documentElement).appendChild(host);
+
+  function $(id) { return shadow.getElementById(id); }
+  var methodIn = $('methodIn'), urlIn = $('urlIn'), headersIn = $('headersIn'), bodyIn = $('bodyIn'),
+      credIn = $('credIn'), msg = $('msg');
+  urlIn.value = location.href;
+  $('originLine').textContent = location.origin;
+
+  function setMsg(text, isErr) { msg.textContent = text || ''; msg.className = 'msg' + (isErr ? ' err' : ''); }
+  function absUrl(u) { try { return new URL(u, location.href); } catch (e) { return null; } }
+  function refreshNotes() {
+    var u = absUrl(urlIn.value.trim());
+    $('originNote').textContent = !u ? '' : (u.origin === location.origin ? L.originNoteSame : L.originNoteCross);
+    var bad = [];
+    headersIn.value.split('\n').forEach(function (line) {
+      var m = line.match(/^\s*([^:\s]+)\s*:/);
+      if (m && FORBIDDEN.indexOf(m[1].toLowerCase()) >= 0) bad.push(m[1]);
+    });
+    var fn = $('forbiddenNote');
+    if (bad.length) { fn.hidden = false; fn.textContent = L.forbiddenNote + bad.join(', '); }
+    else fn.hidden = true;
+  }
+  urlIn.addEventListener('input', refreshNotes);
+  headersIn.addEventListener('input', refreshNotes);
+  refreshNotes();
+
+  function copyText(text) {
+    function done() { setMsg(L.copied); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { setMsg(text, true); }
+      ta.remove();
+    }
+  }
+
+  $('jsonBtn').addEventListener('click', function () {
+    if (/^content-type\s*:/im.test(headersIn.value)) {
+      headersIn.value = headersIn.value.replace(/^content-type\s*:.*$/im, 'Content-Type: application/json');
+    } else {
+      headersIn.value = (headersIn.value.trim() ? headersIn.value.replace(/\n?$/, '\n') : '') + 'Content-Type: application/json';
+    }
+    refreshNotes();
+  });
+
+  $('parseBtn').addEventListener('click', function () {
+    var r = parseCurl($('curlIn').value);
+    if (!r) { setMsg(L.parseNg, true); return; }
+    methodIn.value = r.method;
+    urlIn.value = r.url;
+    headersIn.value = r.headers.join('\n');
+    bodyIn.value = r.body;
+    refreshNotes();
+    setMsg(L.parseOk + (r.ignored.length ? ' / ' + L.ignoredOpts + r.ignored.join(', ') : ''));
+  });
+
+  $('genBtn').addEventListener('click', function () {
+    copyText(buildCurl(methodIn.value.trim().toUpperCase() || 'GET', urlIn.value.trim(),
+      headersIn.value.split('\n'), bodyIn.value));
+  });
+  $('copyResBtn').addEventListener('click', function () {
+    if (state.lastResponseText) copyText(state.lastResponseText);
+  });
+
+  function renderHistory() {
+    var h = loadHistory(), list = $('histList');
+    list.innerHTML = '';
+    if (!h.length) {
+      var d = document.createElement('div');
+      d.className = 'note'; d.textContent = L.historyEmpty; list.appendChild(d); return;
+    }
+    h.forEach(function (item) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      var st = document.createElement('span');
+      st.className = 'st' + (item.status >= 200 && item.status < 400 ? '' : ' ng');
+      st.textContent = (item.status || 'ERR') + ' ';
+      b.appendChild(st);
+      b.appendChild(document.createTextNode(item.method + ' ' + item.url));
+      b.addEventListener('click', function () {
+        methodIn.value = item.method; urlIn.value = item.url;
+        headersIn.value = item.headers || ''; bodyIn.value = item.body || '';
+        credIn.value = item.credentials || 'same-origin';
+        refreshNotes(); setMsg('');
+      });
+      list.appendChild(b);
+    });
+  }
+  $('clearHistBtn').addEventListener('click', function () { saveHistory([]); renderHistory(); });
+  renderHistory();
+
+  $('sendBtn').addEventListener('click', function () {
+    if (state.sending) return;
+    var method = (methodIn.value.trim() || 'GET').toUpperCase();
+    var url = urlIn.value.trim();
+    var u = absUrl(url);
+    if (!u) { setMsg(L.netError, true); return; }
+    var headers = {};
+    headersIn.value.split('\n').forEach(function (line) {
+      var m = line.match(/^\s*([^:\s]+)\s*:\s*(.*)$/);
+      if (m) headers[m[1]] = m[2];
+    });
+    var opts = { method: method, headers: headers, credentials: credIn.value, redirect: 'follow' };
+    if (bodyIn.value && method !== 'GET' && method !== 'HEAD') opts.body = bodyIn.value;
+    state.sending = true;
+    var btn = $('sendBtn');
+    btn.disabled = true; btn.textContent = L.sending; setMsg('');
+    var t0 = performance.now();
+    fetch(u.href, opts).then(function (res) {
+      return res.text().then(function (text) {
+        var ms = Math.round(performance.now() - t0);
+        var headLines = [];
+        res.headers.forEach(function (v, k) { headLines.push(k + ': ' + v); });
+        var shown = text;
+        var ct = res.headers.get('content-type') || '';
+        if (/json/i.test(ct) || /^\s*[[{]/.test(text)) {
+          try { shown = JSON.stringify(JSON.parse(text), null, 2); } catch (e) {}
+        }
+        var truncated = false;
+        if (shown.length > 200 * 1024) { shown = shown.slice(0, 200 * 1024); truncated = true; }
+        $('resultArea').hidden = false;
+        var sl = $('statusLine');
+        sl.className = 'status ' + (res.ok ? 'ok' : 'ng');
+        sl.textContent = res.status + ' ' + res.statusText + ' / ' + ms + L.ms + ' / ' +
+          new Blob([text]).size + ' ' + L.bytes + (res.redirected ? ' / → ' + res.url : '');
+        $('resHeaders').textContent = headLines.join('\n') || L.noBody;
+        $('resBody').textContent = (shown || L.noBody) + (truncated ? '\n' + L.truncated : '');
+        state.lastResponseText = shown;
+        var h = loadHistory();
+        h.unshift({ method: method, url: u.href, headers: headersIn.value, body: bodyIn.value,
+                    credentials: credIn.value, status: res.status, at: Date.now() });
+        saveHistory(h); renderHistory();
+      });
+    }).catch(function (err) {
+      $('resultArea').hidden = false;
+      var sl = $('statusLine');
+      sl.className = 'status ng';
+      sl.textContent = 'ERR / ' + Math.round(performance.now() - t0) + L.ms;
+      $('resHeaders').textContent = L.noBody;
+      var cross = u.origin !== location.origin;
+      $('resBody').textContent = cross ? L.corsError : L.netError;
+      state.lastResponseText = '';
+      var h = loadHistory();
+      h.unshift({ method: method, url: u.href, headers: headersIn.value, body: bodyIn.value,
+                  credentials: credIn.value, status: 0, at: Date.now() });
+      saveHistory(h); renderHistory();
+    }).then(function () {
+      state.sending = false;
+      btn.disabled = false; btn.textContent = L.send;
+    });
+  });
+
+  $('collapseBtn').addEventListener('click', function () {
+    state.collapsed = !state.collapsed;
+    $('panelBody').style.display = state.collapsed ? 'none' : '';
+    $('originLine').style.display = state.collapsed ? 'none' : '';
+    this.textContent = state.collapsed ? L.expand : L.collapse;
+    this.setAttribute('aria-label', state.collapsed ? L.expand : L.collapse);
+  });
+  $('closeBtn').addEventListener('click', function () {
+    host.remove();
+    delete window.__curllet;
+  });
+
+  window.__curllet = {
+    show: function () {
+      if (state.collapsed) $('collapseBtn').click();
+      host.scrollIntoView({ block: 'nearest' });
+    }
+  };
+}
+
+(function(){
+  var code = 'javascript:void(' + encodeURIComponent('(' + curlletMain.toString() + ')()') + ')';
+  // Loader: no literal spaces (bookmark URL editors may mangle them), immediate
+  // toast so the user can tell the bookmarklet itself ran, onload success
+  // check + timeout so a blocked/stale/hung payload never dies silently.
+  var loader = "javascript:void((function(d,t,s,done,fail){if(window.__curllet){window.__curllet.show();return}" +
+    "d=document;t=d.createElement('div');t.id='curllet-loading';" +
+    "t.textContent='CurlLet\\x20loading...';" +
+    "t.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;background:#11161d;color:#f0b429;border:1px\\x20solid\\x20#f0b429;border-radius:12px;padding:14px;font:700\\x2015px\\x20system-ui,sans-serif;text-align:center';" +
+    "(d.body||d.documentElement).appendChild(t);" +
+    "done=0;fail=function(m){if(done)return;done=1;t.remove();alert(m)};" +
+    "s=d.createElement('script');" +
+    "s.onload=function(){if(window.__curllet){done=1;t.remove()}else{fail('CurlLet:\\x20payload\\x20loaded\\x20but\\x20did\\x20not\\x20start.\\x20Reload\\x20the\\x20page\\x20and\\x20try\\x20again.')}};" +
+    "s.onerror=function(){fail('CurlLet:\\x20load\\x20failed.\\x20This\\x20site\\x20CSP\\x20may\\x20block\\x20external\\x20scripts.\\x20Use\\x20the\\x20full\\x20version\\x20on\\x20desktop.')};" +
+    "setTimeout(function(){fail('CurlLet:\\x20timed\\x20out\\x20loading\\x20payload.\\x20Check\\x20your\\x20connection,\\x20or\\x20this\\x20site\\x20CSP\\x20may\\x20block\\x20external\\x20scripts.')},8000);" +
+    "s.src='https://kurimob-cmd.github.io/CurlLet/payload.js?t='+Date.now();" +
+    "d.documentElement.appendChild(s)})())";
+  var link = document.getElementById('bmLink');
+  link.href = code;
+  function copyText(text){
+    var msg = document.getElementById('copyMsg');
+    function done(){ msg.textContent = (document.documentElement.lang === 'ja' ? 'コピーしました（' : 'Copied (') + text.length + (document.documentElement.lang === 'ja' ? '文字）' : ' chars)'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch(e){ msg.textContent = text; }
+      ta.remove();
+    }
+  }
+  document.getElementById('copyLoaderBtn').addEventListener('click', function(){ copyText(loader); });
+  document.getElementById('copyBtn').addEventListener('click', function(){ copyText(code); });
+  document.getElementById('demoBtn').addEventListener('click', function(){ curlletMain(); });
+  // i18n
+  var jaBtn = document.getElementById('langJa'), enBtn = document.getElementById('langEn');
+  function setLang(lang){
+    document.documentElement.lang = lang;
+    jaBtn.setAttribute('aria-pressed', String(lang === 'ja'));
+    enBtn.setAttribute('aria-pressed', String(lang === 'en'));
+    document.querySelectorAll('[data-ja]').forEach(function(e){
+      e.textContent = lang === 'ja' ? e.getAttribute('data-ja') : e.getAttribute('data-en');
+    });
+    document.title = lang === 'ja'
+      ? 'CurlLet — ブックマークレット版curlクライアント'
+      : 'CurlLet — curl, but it lives in your bookmark bar';
+  }
+  jaBtn.addEventListener('click', function(){ setLang('ja'); });
+  enBtn.addEventListener('click', function(){ setLang('en'); });
+  if ((navigator.language || '').toLowerCase().indexOf('ja') !== 0) setLang('en');
+})();
+</script>
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6eab04615e0d4e8c944a2d7a89e90d4f"}'></script>
+</body></html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CurlLet — ブックマークレット版curlクライアント</title>
+<meta name="description" content="A bookmarklet curl client that runs inside the page you are viewing. Send requests with method, headers and body, paste a curl command to import it, copy any request back as curl. Same-origin requests keep your cookies; no install, no proxy.">
+<meta property="og:title" content="CurlLet — curl, but it lives in your bookmark bar">
+<meta property="og:description" content="Bookmarklet curl client: run it on any page and send requests from inside that page, cookies included. Paste curl commands in, copy curl commands out. No install, no proxy.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kurimob-cmd.github.io/CurlLet/">
+<meta name="twitter:card" content="summary">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--ink:#e6edf3;--muted:#a8b8c8;--amber:#f0b429;--amber-ink:#241a00;--green:#7ee787;--cyan:#79c0ff;--red:#ff7b72;--line:#30363d}
+body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#1a2436 0%,var(--bg) 60%);color:var(--ink);
+ font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;min-height:100dvh;line-height:1.65}
+.wrap{width:min(94vw,860px);margin:0 auto;padding:14px 0 40px}
+header{text-align:center;padding:18px 0 6px}
+.logo{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(30px,8vw,46px);font-weight:800;letter-spacing:1px}
+.logo .a{color:var(--green)} .logo .g{color:var(--cyan)}
+.tag{font-size:clamp(15px,4vw,19px);font-weight:700;margin-top:4px}
+.sub{color:var(--muted);font-size:14px;max-width:660px;margin:8px auto 0}
+.toprow{display:flex;gap:8px;justify-content:center;margin:14px 0;flex-wrap:wrap}
+.seg{display:flex;background:#00000066;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);font-weight:800;font-size:14px;padding:8px 18px;border-radius:999px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed="true"]{background:var(--amber);color:var(--amber-ink)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}
+.card h2{margin:0 0 10px;font-size:19px}
+.card h2 .n{color:var(--amber);font-family:ui-monospace,monospace}
+.install{text-align:center;background:linear-gradient(180deg,var(--panel2),var(--panel));border-color:#8a6d1f}
+.dragbtn{display:inline-flex;align-items:center;gap:10px;background:var(--amber);color:var(--amber-ink);font-weight:900;
+ font-size:19px;text-decoration:none;padding:14px 30px;border-radius:14px;min-height:56px;cursor:grab;
+ box-shadow:0 4px 0 #8a6d1f,0 10px 24px #0009}
+.dragbtn:active{cursor:grabbing}
+.hint{color:var(--muted);font-size:13.5px;margin-top:10px}
+.copyrow{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:12px;min-height:44px;
+ padding:10px 18px;font-size:14.5px;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--cyan)}
+.btn.primary{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+ol.steps{margin:6px 0;padding-left:1.4em}
+ol.steps li{margin:7px 0}
+ol.steps b{color:var(--green)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{background:#00000066;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.92em;color:var(--green)}
+pre.sample{background:#0a0e14;border:1px solid var(--line);border-radius:10px;padding:12px;font-family:ui-monospace,monospace;
+ font-size:13px;white-space:pre-wrap;word-break:break-all;color:var(--green);margin:10px 0}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700;font-size:14.5px;margin:10px 0}
+.flow span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 13px;min-height:36px;display:inline-flex;align-items:center}
+.flow i{color:var(--amber);font-style:normal}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.feat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.feat h3{margin:0 0 5px;font-size:15.5px;color:var(--cyan)}
+.feat p{margin:0;font-size:14px;color:var(--muted)}
+ul.plain{margin:6px 0;padding-left:1.3em;color:var(--muted);font-size:14.5px}
+ul.plain li{margin:5px 0}
+.launchwarn{background:var(--amber);color:var(--amber-ink);border-radius:12px;padding:12px 14px;margin:14px 0 4px;
+ font-weight:800;font-size:15px;text-align:left;line-height:1.55}
+.warn{border-color:#8a4b1f;background:#241a10}
+.warn h2{color:var(--amber)}
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px;line-height:1.9}
+footer a{color:var(--cyan)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head>
+<body>
+<div class="wrap">
+<header>
+ <div class="logo"><span class="a">Curl</span><span class="g">Let</span></div>
+ <div class="tag" data-ja="curlが、ブックマークバーに住んでいる。" data-en="curl, but it lives in your bookmark bar.">curlが、ブックマークバーに住んでいる。</div>
+ <p class="sub" data-ja="今開いているページの中で動くcurl風クライアント。メソッド・ヘッダ・ボディを入れて送信、curlコマンドの貼り付け取り込み、逆にcurlコマンドとしてコピーもできます。同一オリジン宛てはログイン中のCookie付きでそのまま送れます。インストール不要、プロキシ不要。"
+    data-en="A curl-style client that runs inside the page you are viewing. Set method, headers and body, import a pasted curl command, or copy your request back out as curl. Same-origin requests carry your logged-in cookies. No install, no proxy."></p>
+ <div class="toprow">
+  <div class="seg" role="group" aria-label="Language">
+   <button type="button" id="langJa" aria-pressed="true">日本語</button>
+   <button type="button" id="langEn" aria-pressed="false">English</button>
+  </div>
+ </div>
+</header>
+
+<section class="card install" aria-labelledby="installH">
+ <h2 id="installH"><span class="n">1.</span> <span data-ja="ブックマークレットを登録する" data-en="Install the bookmarklet">ブックマークレットを登録する</span></h2>
+ <p class="hint" data-ja="PCは下のボタンをブックマークバーへドラッグ。スマホは短いローダー版をコピーして手動登録がおすすめです。"
+    data-en="On desktop, drag the button to your bookmarks bar. On mobile, copy the short loader and register it manually."></p>
+ <p><a id="bmLink" class="dragbtn" href="#" draggable="true">➰ CurlLet</a></p>
+ <div class="copyrow">
+  <button type="button" class="btn primary" id="copyLoaderBtn" data-ja="スマホ用コードをコピー（短いローダー版・推奨）" data-en="Copy mobile code (short loader, recommended)">スマホ用コードをコピー（短いローダー版・推奨）</button>
+  <button type="button" class="btn" id="copyBtn" data-ja="フル版コードをコピー（PC・手動登録用）" data-en="Copy full code (desktop / manual)">フル版コードをコピー（PC・手動登録用）</button>
+ </div>
+ <p class="hint" id="copyMsg" aria-live="polite"></p>
+ <p class="hint" data-ja="スマホは短いローダー版（約1,250文字）を使ってください。このサイトから本体（payload.js）を読み込みます。フル版は約4万文字あり、スマホのブックマーク編集画面に貼ると途中で切れることがあります。"
+    data-en="On mobile use the short loader (~1,250 characters); it fetches the payload from this site. The full version is ~40,000 characters and can get truncated in a mobile bookmark editor."></p>
+ <p class="launchwarn" role="note" data-ja="⚠ Android Chrome ではブックマーク一覧からタップしても起動しません。対象ページでアドレスバーに curllet と入力し、☆付きのブックマーク候補をタップしてください。"
+    data-en="⚠ On Android Chrome, tapping it in the bookmarks list does NOT run it. On the target page, type curllet in the address bar and tap the bookmark suggestion with the star.">⚠ Android Chrome ではブックマーク一覧からタップしても起動しません。対象ページでアドレスバーに curllet と入力し、☆付きのブックマーク候補をタップしてください。</p>
+ <ol class="steps" style="text-align:left">
+  <li data-ja="スマホ: 適当なページをブックマークし、編集画面で名前を curllet に、URL欄をコピーしたコードに貼り替えて保存します（先頭が javascript: で始まっているか確認）"
+      data-en="Mobile: bookmark any page, then edit it — name it curllet and replace the URL with the copied code (check it starts with javascript:)"></li>
+  <li data-ja="Android Chrome: 対象ページでアドレスバーをタップし curllet と入力、☆付きのブックマーク候補をタップすると起動します。ブックマーク一覧から開いても動きません"
+      data-en="Android Chrome: on the target page, tap the address bar, type curllet, and tap the bookmark suggestion (with the star). Opening it from the bookmarks list does not run it"></li>
+  <li data-ja="iPhone Safari: 対象ページでブックマーク一覧から curllet をタップすると起動します"
+      data-en="iPhone Safari: open the bookmarks list on the target page and tap curllet"></li>
+  <li data-ja="PC: ブックマークバーの CurlLet をクリック。タップ直後に「CurlLet loading...」が出ればブックマークレット自体は実行されています。出ない場合は javascript: の先頭、☆候補のタップ、新規タブページでないかを確認してください"
+      data-en="Desktop: click CurlLet in the bookmarks bar. If “CurlLet loading...” appears, the bookmarklet itself ran. If not, check the javascript: prefix, that you tapped the starred suggestion, and that you are not on a new-tab page"></li>
+ </ol>
+ <p class="hint" data-ja="ローダー版は外部スクリプトを読み込むため、CSP（script-src）の厳しいサイトではブロックされることがあります。その場合はPCでフル版（ドラッグ登録）を使ってください。読み込みに失敗したら理由をalertで知らせます。"
+    data-en="The loader fetches an external script, so sites with a strict CSP may block it — use the full version (drag install) there. Load failures are reported with an alert, never silently."></p>
+</section>
+
+<section class="card" aria-labelledby="demoH">
+ <h2 id="demoH"><span class="n">2.</span> <span data-ja="このページで試す" data-en="Try it on this page">このページで試す</span></h2>
+ <p data-ja="登録しなくても、このページ上でパネルを開いて試せます。URLはこのページ自身が初期値なので、そのまま「送信」で200が返ります。curlコマンドの貼り付け取り込みも試せます。"
+    data-en="No install needed to try: open the panel right here. The URL defaults to this page, so hitting Send returns 200. Pasting a curl command works too."></p>
+ <pre class="sample">curl 'https://kurimob-cmd.github.io/CurlLet/payload.js' -H 'Accept: text/plain'</pre>
+ <div class="copyrow" style="justify-content:flex-start">
+  <button type="button" class="btn primary" id="demoBtn" data-ja="このページでCurlLetを開く" data-en="Open CurlLet on this page">このページでCurlLetを開く</button>
+ </div>
+</section>
+
+<section class="card" aria-labelledby="howH">
+ <h2 id="howH"><span class="n">3.</span> <span data-ja="なぜページの中で動かすのか" data-en="Why run inside the page">なぜページの中で動かすのか</span></h2>
+ <div class="flow">
+  <span data-ja="対象ページで起動" data-en="Run on the target page">対象ページで起動</span><i>→</i>
+  <span data-ja="そのページのオリジンで送信" data-en="Send as that page's origin">そのページのオリジンで送信</span><i>→</i>
+  <span data-ja="Cookie付き・CORSの壁なし" data-en="Cookies included, no CORS wall">Cookie付き・CORSの壁なし</span>
+ </div>
+ <p data-ja="ブラウザの外にあるツールから任意のサイトへリクエストを送ると、CORSの壁でレスポンスが読めません。ブックマークレットは対象ページの中で動くので、そのサイト自身のオリジンから送れます。ログイン中のセッションのままAPIを叩けるのが一番の使いどころです。"
+    data-en="Tools outside the browser hit the CORS wall when calling arbitrary sites. A bookmarklet runs inside the target page, so requests go out as that site's own origin — you can call its API with your logged-in session intact."></p>
+ <div class="grid">
+  <div class="feat"><h3 data-ja="curlコマンド取り込み" data-en="Import curl commands">curlコマンド取り込み</h3>
+   <p data-ja="DevToolsの「Copy as cURL」やドキュメントの例を貼るだけ。-X / -H / --data / -u などを分解してフォームに反映します。"
+      data-en="Paste DevTools' “Copy as cURL” or an example from docs. -X / -H / --data / -u and friends are parsed into the form."></p></div>
+  <div class="feat"><h3 data-ja="curlコマンド生成" data-en="Export as curl">curlコマンド生成</h3>
+   <p data-ja="組み立てたリクエストをcurlコマンドとしてコピー。ターミナルや共有用にそのまま使えます。"
+      data-en="Copy the request you built as a curl command, ready for a terminal or for sharing."></p></div>
+  <div class="feat"><h3 data-ja="履歴" data-en="History">履歴</h3>
+   <p data-ja="送信履歴はそのサイト（オリジン）ごとに20件まで保存。タップでフォームに復元します。"
+      data-en="The last 20 requests are kept per site (origin). Tap one to restore it into the form."></p></div>
+  <div class="feat"><h3 data-ja="レスポンス表示" data-en="Response view">レスポンス表示</h3>
+   <p data-ja="ステータス・所要時間・サイズ・ヘッダ・本文を表示。JSONは整形して表示します。"
+      data-en="Status, timing, size, headers and body. JSON is pretty-printed."></p></div>
+ </div>
+</section>
+
+<section class="card warn" aria-labelledby="limitH">
+ <h2 id="limitH" data-ja="制限（curlとの違い）" data-en="Limits (how it differs from curl)">制限（curlとの違い）</h2>
+ <ul class="plain">
+  <li data-ja="同一オリジン宛ては自由に送れます（Cookie付き）。別オリジン宛ては相手サイトのCORS設定次第で、許可がなければブラウザがブロックします。"
+      data-en="Same-origin requests are sent freely with cookies. Cross-origin requests depend on the target site's CORS settings; without permission the browser blocks them."></li>
+  <li data-ja="Cookie / Host / Origin / Referer / User-Agent など、ブラウザが禁止するヘッダは送れません（パネルで警告表示します）。Cookieはブラウザが自動で付けます。"
+      data-en="Forbidden headers such as Cookie / Host / Origin / Referer / User-Agent cannot be set (the panel warns you). Cookies are attached by the browser automatically."></li>
+  <li data-ja="httpsのページからhttp宛てはMixed Contentとしてブロックされます。"
+      data-en="http targets from an https page are blocked as mixed content."></li>
+  <li data-ja="スマホ用ローダー版は payload.js を外部から読み込むため、CSP（script-src）の厳しいサイトでは起動できないことがあります。その場合はPCでフル版を使ってください。"
+      data-en="The mobile loader fetches payload.js externally, so strict-CSP (script-src) sites may block it. Use the full version on desktop there."></li>
+  <li data-ja="ファイルアップロード（multipart）やバイナリボディには対応していません。本文表示は先頭200KBまでです。"
+      data-en="No file uploads (multipart) or binary bodies. Response display is capped at the first 200KB."></li>
+  <li data-ja="ページ遷移するとパネルは消えます。履歴はそのサイトのlocalStorageに残ります（Safariでは長期間開かないと消えることがあります）。"
+      data-en="Navigating away closes the panel. History stays in that site's localStorage (Safari may clear it after long inactivity)."></li>
+ </ul>
+</section>
+
+<section class="card warn" aria-labelledby="safeH">
+ <h2 id="safeH" data-ja="安全について" data-en="Safety">安全について</h2>
+ <p data-ja="自分のサイトや、許可のあるテストのための道具です。他人のサイトへのリクエスト送信は、そのサイトの規約や法律に触れる場合があります。スマホ用ローダー版は本体取得のために kurimob-cmd.github.io へ接続しますが、あなたのリクエスト内容をどこかへ送ることはありません。処理はすべてブラウザの中で完結します。"
+    data-en="This is a tool for your own sites and authorized testing. Sending requests to someone else's site may violate their terms or the law. The mobile loader connects to kurimob-cmd.github.io to fetch its payload, but never sends your request data anywhere — processing stays inside your browser."></p>
+</section>
+
+<footer>
+ CurlLet — <span data-ja="ブラウザだけ・登録不要・無料" data-en="Browser-only, no sign-up, free">ブラウザだけ・登録不要・無料</span><br>
+ <a href="https://kurimob-cmd.github.io/Interceptlet/">Interceptlet</a> ・
+ <a href="https://github.com/kurimob-cmd">github.com/kurimob-cmd</a>
+</footer>
+</div>
+<script>
+/*__CURLLET_MAIN__*/
+(function(){
+  var code = 'javascript:void(' + encodeURIComponent('(' + curlletMain.toString() + ')()') + ')';
+  // Loader: no literal spaces (bookmark URL editors may mangle them), immediate
+  // toast so the user can tell the bookmarklet itself ran, onload success
+  // check + timeout so a blocked/stale/hung payload never dies silently.
+  var loader = "javascript:void((function(d,t,s,done,fail){if(window.__curllet){window.__curllet.show();return}" +
+    "d=document;t=d.createElement('div');t.id='curllet-loading';" +
+    "t.textContent='CurlLet\\x20loading...';" +
+    "t.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;background:#11161d;color:#f0b429;border:1px\\x20solid\\x20#f0b429;border-radius:12px;padding:14px;font:700\\x2015px\\x20system-ui,sans-serif;text-align:center';" +
+    "(d.body||d.documentElement).appendChild(t);" +
+    "done=0;fail=function(m){if(done)return;done=1;t.remove();alert(m)};" +
+    "s=d.createElement('script');" +
+    "s.onload=function(){if(window.__curllet){done=1;t.remove()}else{fail('CurlLet:\\x20payload\\x20loaded\\x20but\\x20did\\x20not\\x20start.\\x20Reload\\x20the\\x20page\\x20and\\x20try\\x20again.')}};" +
+    "s.onerror=function(){fail('CurlLet:\\x20load\\x20failed.\\x20This\\x20site\\x20CSP\\x20may\\x20block\\x20external\\x20scripts.\\x20Use\\x20the\\x20full\\x20version\\x20on\\x20desktop.')};" +
+    "setTimeout(function(){fail('CurlLet:\\x20timed\\x20out\\x20loading\\x20payload.\\x20Check\\x20your\\x20connection,\\x20or\\x20this\\x20site\\x20CSP\\x20may\\x20block\\x20external\\x20scripts.')},8000);" +
+    "s.src='https://kurimob-cmd.github.io/CurlLet/payload.js?t='+Date.now();" +
+    "d.documentElement.appendChild(s)})())";
+  var link = document.getElementById('bmLink');
+  link.href = code;
+  function copyText(text){
+    var msg = document.getElementById('copyMsg');
+    function done(){ msg.textContent = (document.documentElement.lang === 'ja' ? 'コピーしました（' : 'Copied (') + text.length + (document.documentElement.lang === 'ja' ? '文字）' : ' chars)'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch(e){ msg.textContent = text; }
+      ta.remove();
+    }
+  }
+  document.getElementById('copyLoaderBtn').addEventListener('click', function(){ copyText(loader); });
+  document.getElementById('copyBtn').addEventListener('click', function(){ copyText(code); });
+  document.getElementById('demoBtn').addEventListener('click', function(){ curlletMain(); });
+  // i18n
+  var jaBtn = document.getElementById('langJa'), enBtn = document.getElementById('langEn');
+  function setLang(lang){
+    document.documentElement.lang = lang;
+    jaBtn.setAttribute('aria-pressed', String(lang === 'ja'));
+    enBtn.setAttribute('aria-pressed', String(lang === 'en'));
+    document.querySelectorAll('[data-ja]').forEach(function(e){
+      e.textContent = lang === 'ja' ? e.getAttribute('data-ja') : e.getAttribute('data-en');
+    });
+    document.title = lang === 'ja'
+      ? 'CurlLet — ブックマークレット版curlクライアント'
+      : 'CurlLet — curl, but it lives in your bookmark bar';
+  }
+  jaBtn.addEventListener('click', function(){ setLang('ja'); });
+  enBtn.addEventListener('click', function(){ setLang('en'); });
+  if ((navigator.language || '').toLowerCase().indexOf('ja') !== 0) setLang('en');
+})();
+</script>
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6eab04615e0d4e8c944a2d7a89e90d4f"}'></script>
+</body></html>
