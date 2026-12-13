@@ -27,6 +27,22 @@ own origin.
 > run it. On the target page, type `curllet` in the address bar and tap the
 > bookmark suggestion with the star.
 
+## What it's for
+
+- **Permission checks** — logged in as user A, try an action that should
+  be user B's only (reading, updating or deleting someone else's data, or
+  an admin API) and check you get 403/404. A hidden button means nothing
+  if the API answers anyway. For your own sites and authorized testing.
+- **Off-screen parameters** — from the page as it stands, call the same
+  domain's API with parameters or methods the UI never offers, and see
+  what comes back — with your session and cookies intact.
+- **On a real phone** — no DevTools on mobile, but you can still send
+  requests and read responses in the phone's real logged-in state. Any
+  page on the same domain works, even a 404 page.
+- **curl in, curl out** — paste "Copy as cURL" from DevTools or an
+  example from docs, tweak the values, send. Then copy your request back
+  out as a curl command for a terminal or for sharing.
+
 ## Limits (how it differs from curl)
 
 - Same-origin requests are sent freely with cookies. Cross-origin requests

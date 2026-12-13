@@ -141,6 +141,24 @@ footer a{color:var(--cyan)}
  </div>
 </section>
 
+<section class="card" aria-labelledby="useH">
+ <h2 id="useH"><span class="n">4.</span> <span data-ja="想定する使い方" data-en="What it's for">想定する使い方</span></h2>
+ <div class="grid">
+  <div class="feat"><h3 data-ja="権限の確認" data-en="Permission checks">権限の確認</h3>
+   <p data-ja="ユーザAでログインしたまま、ユーザB専用の操作（他人のデータ取得・更新・削除、管理者用API）を送ってみて、403や404で弾かれるか確かめる。画面でボタンが非表示でも、APIを直接叩いたら通ってしまう、が典型的な権限漏れです。自分のサイトや許可のあるテスト範囲で。"
+      data-en="Logged in as user A, try an action that should be user B's only — reading, updating or deleting someone else's data, or an admin API — and check you get 403/404. A hidden button means nothing if the API answers anyway. For your own sites and authorized testing."></p></div>
+  <div class="feat"><h3 data-ja="画面にないパラメータの確認" data-en="Off-screen parameters">画面にないパラメータの確認</h3>
+   <p data-ja="このページが表示された状態で、画面にないパラメータやメソッドで同じドメインのAPIを叩くと何が返るか試す。ログイン状態とCookieを持ったまま確認できます。"
+      data-en="From the page as it stands, call the same domain's API with parameters or methods the UI never offers, and see what comes back — with your session and cookies intact."></p></div>
+  <div class="feat"><h3 data-ja="スマホでの実機確認" data-en="On a real phone">スマホでの実機確認</h3>
+   <p data-ja="開発者ツールが開けないスマホでも、実機のログイン状態でリクエストを送ってレスポンスを読める。トップページでも404ページでも、同じドメインのページを開いて起動すればOKです。"
+      data-en="No DevTools on mobile — but you can still send requests and read responses in the phone's real logged-in state. Any page on the same domain works, even a 404 page."></p></div>
+  <div class="feat"><h3 data-ja="curlコマンドの相互変換" data-en="curl in, curl out">curlコマンドの相互変換</h3>
+   <p data-ja="DevToolsの「Copy as cURL」やドキュメントの例を貼って取り込み、値を書き換えて送信。組み立てたリクエストはcurlコマンドとしてコピーして、ターミナルや共有にそのまま使えます。"
+      data-en="Paste “Copy as cURL” from DevTools or an example from docs, tweak the values, send. Then copy your request back out as a curl command for a terminal or for sharing."></p></div>
+ </div>
+</section>
+
 <section class="card warn" aria-labelledby="limitH">
  <h2 id="limitH" data-ja="制限（curlとの違い）" data-en="Limits (how it differs from curl)">制限（curlとの違い）</h2>
  <ul class="plain">
