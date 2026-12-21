@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CurlLet — ブックマークレット版curlクライアント</title>
-<meta name="description" content="A bookmarklet curl client that runs inside the page you are viewing. Send requests with method, headers and body, paste a curl command to import it, copy any request back as curl. Same-origin requests keep your cookies; no install, no proxy.">
+<title>CurlLet｜ログイン済みCookieで送れるブックマークレット版curlクライアント</title>
+<link rel="canonical" href="https://kurimob-cmd.github.io/CurlLet/">
+<meta name="robots" content="index,follow">
+<meta name="description" content="今開いているページの中で動くブックマークレット版curlクライアント。同一オリジン宛てはログイン済みCookie付きで送信、curlコマンドの取り込み・生成も可能。Bookmarklet curl client that sends requests with your logged-in cookies.">
 <meta property="og:title" content="CurlLet — curl, but it lives in your bookmark bar">
 <meta property="og:description" content="Bookmarklet curl client: run it on any page and send requests from inside that page, cookies included. Paste curl commands in, copy curl commands out. No install, no proxy.">
 <meta property="og:type" content="website">
@@ -69,11 +71,18 @@ details.mobile summary{min-height:44px;display:flex;align-items:center;cursor:po
 details.mobile .copyrow{justify-content:flex-start}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style></head>
+
+.seo-guide{background:var(--panel);border:1px solid var(--line,var(--border));border-radius:16px;padding:20px;margin:16px auto;max-width:860px;text-align:left;line-height:1.75;font-size:15px}
+.seo-guide h2{font-size:20px;margin:0 0 12px}.seo-guide h3{font-size:16px;margin:18px 0 6px}.seo-guide h4{font-size:15px;margin:14px 0 4px}
+.seo-guide p{margin:6px 0;color:var(--ink,var(--text))}.seo-guide a{color:var(--cyan,var(--accent));display:inline-flex;align-items:center;min-height:44px}
+.seo-guide ol,.seo-guide ul{margin:6px 0;padding-left:1.4em}
+@media (max-width:700px){.seo-guide{padding:16px;margin:12px 8px}}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "CurlLet", "url": "https://kurimob-cmd.github.io/CurlLet/", "description": "Bookmarklet curl client that runs inside the page and sends same-origin requests with your logged-in cookies.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}, "inLanguage": ["ja", "en"]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ログインが必要なAPIにも使えますか？", "acceptedAnswer": {"@type": "Answer", "text": "はい。同一オリジン宛てはブラウザがログイン済みCookieを自動で付けるため、セッションを保ったまま送れます。Cookieヘッダ自体を手で書く必要はありません。"}}, {"@type": "Question", "name": "curlコマンドを取り込めますか？", "acceptedAnswer": {"@type": "Answer", "text": "DevToolsの「Copy as cURL」やドキュメントの例を貼り付けて取り込めます。逆に、組み立てたリクエストをcurlコマンドとしてコピーすることもできます。"}}, {"@type": "Question", "name": "別ドメイン宛てでも送れますか？", "acceptedAnswer": {"@type": "Answer", "text": "相手サイトのCORS設定次第です。許可がなければブラウザがブロックします。同一オリジン宛てが本来の使い方です。"}}, {"@type": "Question", "name": "Does it work with APIs that need login?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. For same-origin requests the browser attaches your logged-in cookies automatically, so your session stays intact. You never type a Cookie header by hand."}}, {"@type": "Question", "name": "Can I import a curl command?", "acceptedAnswer": {"@type": "Answer", "text": "Paste “Copy as cURL” from DevTools or an example from docs to import it. You can also copy any request you build back out as a curl command."}}, {"@type": "Question", "name": "Can I call a different domain?", "acceptedAnswer": {"@type": "Answer", "text": "That depends on the target site's CORS settings; without permission the browser blocks it. Same-origin is the intended use."}}]}]}</script>
+</head>
 <body>
 <div class="wrap">
 <header>
- <div class="logo"><span class="a">Curl</span><span class="g">Let</span></div>
+ <h1 class="logo" style="margin:0"><span class="a">Curl</span><span class="g">Let</span></h1>
  <div class="tag" data-ja="curlが、ブックマークバーに住んでいる。" data-en="curl, but it lives in your bookmark bar.">curlが、ブックマークバーに住んでいる。</div>
  <p class="sub" data-ja="今開いているページの中で動くcurl風クライアント。メソッド・ヘッダ・ボディを入れて送信、curlコマンドの貼り付け取り込み、逆にcurlコマンドとしてコピーもできます。同一オリジン宛てはログイン中のCookie付きでそのまま送れます。インストール不要、プロキシ不要。"
     data-en="A curl-style client that runs inside the page you are viewing. Set method, headers and body, import a pasted curl command, or copy your request back out as curl. Same-origin requests carry your logged-in cookies. No install, no proxy."></p>
@@ -201,6 +210,13 @@ details.mobile .copyrow{justify-content:flex-start}
     data-en="This is a tool for your own sites and authorized testing. Sending requests to someone else's site may violate their terms or the law. The mobile loader connects to kurimob-cmd.github.io to fetch its payload, but never sends your request data anywhere — processing stays inside your browser."></p>
 </section>
 
+
+<section class="seo-guide" aria-labelledby="seoGuideH">
+ <h2 id="seoGuideH">使い方とFAQ / Guide &amp; FAQ</h2>
+ <div lang="ja"><h3>CurlLetとは</h3><p>CurlLetは、今開いているページの中で動くブックマークレット版curlクライアントです。メソッド・URL・ヘッダ・ボディを入れてリクエストを送信し、ステータス・所要時間・サイズ・レスポンスヘッダと本文を確認できます。最大の差は、リクエストがそのページ自身のオリジンから出ることです。同一オリジン宛てではログイン済みCookieがそのまま付くため、ターミナルにCookieを貼り直したり、別ツールにセッションを移したりする必要がありません。スマホでも実機のログイン状態のままAPIを叩けます。</p><h3>使い方</h3><ol><li>PCではこのページのボタンをブックマークバーへドラッグ、スマホでは短いローダー版をコピーしてブックマークに登録します。</li><li>対象サイトのページ（同じドメインなら404ページでも可）でCurlLetを起動します。</li><li>URLやメソッドを入れて送信するか、curlコマンドを貼り付けて取り込みます。</li><li>結果を確認し、必要ならcurlコマンドとしてコピーしてターミナルや共有に使います。履歴はサイトごとに直近20件残ります。</li></ol><p>ユーザAのセッションでユーザB専用の操作が403になるか確かめる権限漏れチェックや、画面にないパラメータでのAPI確認に使えます。自分のサイトや許可のあるテスト範囲で使ってください。ファイルアップロードやバイナリボディには対応せず、CookieやHostなど禁止ヘッダはブラウザが自動で付けます。</p><h3>よくある質問（FAQ）</h3><h4>ログインが必要なAPIにも使えますか？</h4><p>はい。同一オリジン宛てはブラウザがログイン済みCookieを自動で付けるため、セッションを保ったまま送れます。Cookieヘッダ自体を手で書く必要はありません。</p><h4>curlコマンドを取り込めますか？</h4><p>DevToolsの「Copy as cURL」やドキュメントの例を貼り付けて取り込めます。逆に、組み立てたリクエストをcurlコマンドとしてコピーすることもできます。</p><h4>別ドメイン宛てでも送れますか？</h4><p>相手サイトのCORS設定次第です。許可がなければブラウザがブロックします。同一オリジン宛てが本来の使い方です。</p></div>
+ <div lang="en"><h3>What is CurlLet?</h3><p>CurlLet is a bookmarklet curl client that runs inside the page you are viewing. Set method, URL, headers and body, send, and read status, timing, size and response. The key difference: requests leave from the page's own origin, so same-origin calls carry your logged-in cookies automatically. No copying cookies into a terminal — even on a phone, you call the API in its real logged-in state.</p><h3>How to use it</h3><ol><li>On desktop, drag the button on this page to your bookmarks bar; on mobile, copy the short loader into a bookmark.</li><li>Run CurlLet on any page of the target site — even a 404 page on the same domain works.</li><li>Enter a URL and method and send, or paste a curl command to import it.</li><li>Read the result, then copy it back out as a curl command for a terminal or for sharing. The last 20 requests per site are kept in history.</li></ol><p>It suits permission checks (as user A, does user B's action really return 403?) and probing APIs with parameters the UI never offers, on your own sites or authorized testing. File uploads and binary bodies are not supported.</p><h3>FAQ</h3><h4>Does it work with APIs that need login?</h4><p>Yes. For same-origin requests the browser attaches your logged-in cookies automatically, so your session stays intact. You never type a Cookie header by hand.</p><h4>Can I import a curl command?</h4><p>Paste “Copy as cURL” from DevTools or an example from docs to import it. You can also copy any request you build back out as a curl command.</p><h4>Can I call a different domain?</h4><p>That depends on the target site's CORS settings; without permission the browser blocks it. Same-origin is the intended use.</p></div>
+</section>
+
 <footer>
  CurlLet — <span data-ja="ブラウザだけ・登録不要・無料" data-en="Browser-only, no sign-up, free">ブラウザだけ・登録不要・無料</span><br>
  <a href="https://kurimob-cmd.github.io/Interceptlet/">Interceptlet</a> ・
@@ -254,8 +270,8 @@ details.mobile .copyrow{justify-content:flex-start}
       e.textContent = lang === 'ja' ? e.getAttribute('data-ja') : e.getAttribute('data-en');
     });
     document.title = lang === 'ja'
-      ? 'CurlLet — ブックマークレット版curlクライアント'
-      : 'CurlLet — curl, but it lives in your bookmark bar';
+      ? 'CurlLet｜ログイン済みCookieで送れるブックマークレット版curlクライアント'
+      : 'CurlLet — Bookmarklet curl Client with Your Logged-in Cookies';
   }
   jaBtn.addEventListener('click', function(){ setLang('ja'); });
   enBtn.addEventListener('click', function(){ setLang('en'); });
