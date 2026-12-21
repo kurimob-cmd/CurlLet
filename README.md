@@ -1,11 +1,17 @@
 # CurlLet
 
+[日本語README](README.ja.md)
+
 curl, but it lives in your bookmark bar.
 
 A bookmarklet curl client that runs **inside the page you are viewing**.
 Set method, URL, headers and body, send, and read the status, headers and
 body — with your logged-in cookies, because requests go out as that page's
 own origin.
+
+No account, no sync, and no terminal: **call APIs from your phone with your
+logged-in cookies still attached.** That makes permission checks easy —
+does user A's session really get a 403 on user B's data?
 
 - Paste a curl command (e.g. DevTools' "Copy as cURL") to import it into the form
 - Copy any request back out as a curl command
