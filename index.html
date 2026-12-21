@@ -61,6 +61,12 @@ ul.plain li{margin:5px 0}
 footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px;line-height:1.9}
 footer a{color:var(--cyan)}
 .ghstar{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;margin-top:14px;border:1px solid var(--cyan);border-radius:999px;color:var(--cyan);font-weight:800;font-size:14.5px;text-decoration:none;background:#0a0e14}.ghstar:hover{background:var(--panel2)}
+.quicksteps{text-align:left;max-width:640px;margin:10px auto 4px;padding-left:1.5em}
+.quicksteps li{margin:6px 0}
+.trylink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none}
+details.mobile{text-align:left;border:1px solid var(--line);border-radius:12px;padding:2px 14px 14px;margin-top:16px;background:#0a0e14}
+details.mobile summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800;color:var(--cyan)}
+details.mobile .copyrow{justify-content:flex-start}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
@@ -80,11 +86,19 @@ footer a{color:var(--cyan)}
 </header>
 
 <section class="card install" aria-labelledby="installH">
- <h2 id="installH"><span class="n">1.</span> <span data-ja="ブックマークレットを登録する" data-en="Install the bookmarklet">ブックマークレットを登録する</span></h2>
- <p class="hint" data-ja="PCは下のボタンをブックマークバーへドラッグ。スマホは短いローダー版をコピーして手動登録がおすすめです。"
-    data-en="On desktop, drag the button to your bookmarks bar. On mobile, copy the short loader and register it manually."></p>
+ <h2 id="installH"><span class="n">1.</span> <span data-ja="まずPCで試す（ドラッグ1回）" data-en="Try it on desktop first (one drag)">まずPCで試す（ドラッグ1回）</span></h2>
+ <ol class="quicksteps">
+  <li data-ja="下のボタンをブックマークバーへドラッグ＆ドロップする（バーが見えない場合は Ctrl+Shift+B、Macは Cmd+Shift+B）" data-en="Drag the button below onto your bookmarks bar (if hidden: Ctrl+Shift+B, Mac: Cmd+Shift+B)">下のボタンをブックマークバーへドラッグ＆ドロップする（バーが見えない場合は Ctrl+Shift+B、Macは Cmd+Shift+B）</li>
+  <li data-ja="登録した CurlLet をこのページでクリックする（下の自己テストボタンでも同じパネルが開きます）" data-en="Click the saved CurlLet on this page (the self-test button below opens the same panel)">登録した CurlLet をこのページでクリックする（下の自己テストボタンでも同じパネルが開きます）</li>
+  <li data-ja="自己テスト: パネルのURLはこのページ自身が初期値。そのまま「送信」して200が返れば成功です" data-en="Self-test: the panel URL defaults to this page. Hit Send and a 200 means it works">自己テスト: パネルのURLはこのページ自身が初期値。そのまま「送信」して200が返れば成功です</li>
+ </ol>
  <p><a id="bmLink" class="dragbtn" href="#" draggable="true">➰ CurlLet</a></p>
  <p style="margin:0"><a class="ghstar" href="https://github.com/kurimob-cmd/CurlLet" target="_blank" rel="noopener" data-ja="★ GitHub — 役に立ったらスターを。開発の励みになります" data-en="★ GitHub — if this helps, a star keeps it going">★ GitHub — 役に立ったらスターを。開発の励みになります</a></p>
+ <div class="copyrow">
+  <a class="btn trylink" href="#demo" data-ja="自己テストへ（このページで開く）" data-en="Go to the self-test (open it here)">自己テストへ（このページで開く）</a>
+ </div>
+ <details class="mobile" id="mobileInstall">
+ <summary><span data-ja="スマホ・手動で入れる（番号付き手順）" data-en="Install on mobile / manually (numbered steps)">スマホ・手動で入れる（番号付き手順）</span></summary>
  <div class="copyrow">
   <button type="button" class="btn primary" id="copyLoaderBtn" data-ja="スマホ用コードをコピー（短いローダー版・推奨）" data-en="Copy mobile code (short loader, recommended)">スマホ用コードをコピー（短いローダー版・推奨）</button>
   <button type="button" class="btn" id="copyBtn" data-ja="フル版コードをコピー（PC・手動登録用）" data-en="Copy full code (desktop / manual)">フル版コードをコピー（PC・手動登録用）</button>
@@ -95,6 +109,7 @@ footer a{color:var(--cyan)}
  <p class="launchwarn" role="note" data-ja="⚠ Android Chrome ではブックマーク一覧からタップしても起動しません。対象ページでアドレスバーに curllet と入力し、☆付きのブックマーク候補をタップしてください。"
     data-en="⚠ On Android Chrome, tapping it in the bookmarks list does NOT run it. On the target page, type curllet in the address bar and tap the bookmark suggestion with the star.">⚠ Android Chrome ではブックマーク一覧からタップしても起動しません。対象ページでアドレスバーに curllet と入力し、☆付きのブックマーク候補をタップしてください。</p>
  <ol class="steps" style="text-align:left">
+  <li data-ja="上のボタンでスマホ用コード（短いローダー版）をコピーする" data-en="Copy the mobile code (short loader) with the button above">上のボタンでスマホ用コード（短いローダー版）をコピーする</li>
   <li data-ja="スマホ: 適当なページをブックマークし、編集画面で名前を curllet に、URL欄をコピーしたコードに貼り替えて保存します（先頭が javascript: で始まっているか確認）"
       data-en="Mobile: bookmark any page, then edit it — name it curllet and replace the URL with the copied code (check it starts with javascript:)"></li>
   <li data-ja="Android Chrome: 対象ページでアドレスバーをタップし curllet と入力、☆付きのブックマーク候補をタップすると起動します。ブックマーク一覧から開いても動きません"
@@ -106,12 +121,13 @@ footer a{color:var(--cyan)}
  </ol>
  <p class="hint" data-ja="ローダー版は外部スクリプトを読み込むため、CSP（script-src）の厳しいサイトではブロックされることがあります。その場合はPCでフル版（ドラッグ登録）を使ってください。読み込みに失敗したら理由をalertで知らせます。"
     data-en="The loader fetches an external script, so sites with a strict CSP may block it — use the full version (drag install) there. Load failures are reported with an alert, never silently."></p>
+ </details>
 </section>
 
-<section class="card" aria-labelledby="demoH">
- <h2 id="demoH"><span class="n">2.</span> <span data-ja="このページで試す" data-en="Try it on this page">このページで試す</span></h2>
- <p data-ja="登録しなくても、このページ上でパネルを開いて試せます。URLはこのページ自身が初期値なので、そのまま「送信」で200が返ります。curlコマンドの貼り付け取り込みも試せます。"
-    data-en="No install needed to try: open the panel right here. The URL defaults to this page, so hitting Send returns 200. Pasting a curl command works too."></p>
+<section class="card" id="demo" aria-labelledby="demoH">
+ <h2 id="demoH"><span class="n">2.</span> <span data-ja="自己テスト: このページで送ってみる" data-en="Self-test: send a request from this page">自己テスト: このページで送ってみる</span></h2>
+ <p data-ja="① 下のボタンでパネルを開く → ② URLはこのページ自身が初期値なので、そのまま「送信」 → ③ 200が返れば成功です。登録しなくても試せます。下のcurlコマンドをコピーしてパネルに貼り付ける取り込みも試せます。"
+    data-en="1) Open the panel with the button below. 2) The URL defaults to this page, so just hit Send. 3) A 200 means it works. No install needed to try. You can also copy the curl command below and paste it into the panel to test import."></p>
  <pre class="sample">curl 'https://kurimob-cmd.github.io/CurlLet/payload.js' -H 'Accept: text/plain'</pre>
  <div class="copyrow" style="justify-content:flex-start">
   <button type="button" class="btn primary" id="demoBtn" data-ja="このページでCurlLetを開く" data-en="Open CurlLet on this page">このページでCurlLetを開く</button>
@@ -637,6 +653,9 @@ function curlletMain() {
   jaBtn.addEventListener('click', function(){ setLang('ja'); });
   enBtn.addEventListener('click', function(){ setLang('en'); });
   if ((navigator.language || '').toLowerCase().indexOf('ja') !== 0) setLang('en');
+  if (window.matchMedia('(pointer:coarse)').matches || window.innerWidth < 700) {
+    document.getElementById('mobileInstall').open = true;
+  }
 })();
 </script>
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6eab04615e0d4e8c944a2d7a89e90d4f"}'></script>
